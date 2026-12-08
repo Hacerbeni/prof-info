@@ -9,6 +9,6 @@ services:
       - key: HF_TOKEN
         sync: false
       - key: HF_MODEL
-        value: Qwen/Qwen2.5-7B-Instruct
+        value: meta-llama/Llama-3.1-8B-Instruct
       - key: ALLOWED_ORIGINS
         value: "*"

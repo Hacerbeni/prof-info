@@ -9,7 +9,7 @@ Le dépôt contient `render.yaml` pour créer un service web Docker avec contrô
 Dans **Hugging Face → Settings → Access Tokens**, créez un jeton finement limité avec la permission **Make calls to Inference Providers**. Dans les variables d'environnement du service Render, définissez :
 
 - `HF_TOKEN` : le jeton Hugging Face (à garder secret)
-- `HF_MODEL` : `Qwen/Qwen2.5-7B-Instruct` par défaut
+- `HF_MODEL` : `meta-llama/Llama-3.1-8B-Instruct` par défaut (modèle listé avec des fournisseurs d'inférence actifs)
 
 Le modèle doit être disponible auprès d'un fournisseur d'inférence pour votre compte. La disponibilité et les crédits éventuels dépendent de Hugging Face et du fournisseur.
 

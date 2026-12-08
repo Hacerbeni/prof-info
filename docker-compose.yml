@@ -6,6 +6,6 @@ services:
       - "8000:8000"
     environment:
       HF_TOKEN: ${HF_TOKEN:-}
-      HF_MODEL: ${HF_MODEL:-Qwen/Qwen2.5-7B-Instruct}
+      HF_MODEL: ${HF_MODEL:-meta-llama/Llama-3.1-8B-Instruct}
       ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:8000}
     restart: unless-stopped
