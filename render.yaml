@@ -6,9 +6,11 @@ services:
     healthCheckPath: /health
     autoDeploy: true
     envVars:
-      - key: HF_TOKEN
+      - key: LLM_API_KEY
         sync: false
-      - key: HF_MODEL
-        value: meta-llama/Llama-3.1-8B-Instruct
+      - key: LLM_BASE_URL
+        value: https://openrouter.ai/api/v1/chat/completions
+      - key: LLM_MODEL
+        value: openrouter/free
       - key: ALLOWED_ORIGINS
         value: "*"
