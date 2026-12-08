@@ -1,9 +1,11 @@
-﻿services:
+services:
   chatbot:
     build: .
-    container_name: chatbot-mistral
+    container_name: prof-info
     ports:
       - "8000:8000"
-    env_file:
-      - .env
+    environment:
+      HF_TOKEN: ${HF_TOKEN:-}
+      HF_MODEL: ${HF_MODEL:-Qwen/Qwen2.5-7B-Instruct}
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:8000}
     restart: unless-stopped

@@ -1,6 +1,7 @@
-﻿from fastapi import FastAPI, Request
+from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, StreamingResponse
+from pydantic import BaseModel, Field
 import asyncio
 import json
 import os
@@ -9,30 +10,64 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-app = FastAPI()
+app = FastAPI(title="Professeur Informatique", version="1.1")
+
+allowed_origins = [
+    origin.strip()
+    for origin in os.getenv("ALLOWED_ORIGINS", "*").split(",")
+    if origin.strip()
+]
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=allowed_origins,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-MISTRAL_API_KEY = os.getenv("MISTRAL_API_KEY", "")
-MISTRAL_URL = "https://api.mistral.ai/v1/chat/completions"
+HF_TOKEN = os.getenv("HF_TOKEN", "")
+HF_URL = "https://router.huggingface.co/v1/chat/completions"
+HF_MODEL = os.getenv("HF_MODEL", "Qwen/Qwen2.5-7B-Instruct")
 
-async def repondre_avec_mistral(question: str) -> str:
-    """Appel à l'API Mistral avec prompt optimisé"""
+
+class Question(BaseModel):
+    question: str = Field(min_length=1, max_length=4000)
+
+
+def chercher_connaissance(question: str) -> str | None:
+    chemin = os.path.join(os.path.dirname(__file__), "connaissances.txt")
+    try:
+        with open(chemin, "r", encoding="utf-8") as fichier:
+            lignes = fichier.readlines()
+    except OSError:
+        return None
+
+    texte = question.lower()
+    for ligne in lignes:
+        champs = ligne.strip().split("|", 2)
+        if len(champs) != 3:
+            continue
+        sujet, mots_cles, reponse = champs
+        if any(mot.strip() and mot.strip().lower() in texte for mot in mots_cles.split(",")):
+            return f"{reponse.strip()} (Sujet : {sujet.strip()})"
+    return None
+
+async def repondre_avec_huggingface(question: str) -> str:
+    """Appelle un modèle conversationnel via Hugging Face Inference Providers."""
+    connaissance = chercher_connaissance(question)
+    if not HF_TOKEN:
+        return connaissance or "Ajoutez un jeton Hugging Face avec l'accès Inference Providers dans les variables d'environnement pour activer l'IA."
+
     try:
         async with httpx.AsyncClient(timeout=30.0) as client:
             response = await client.post(
-                MISTRAL_URL,
+                HF_URL,
                 headers={
-                    "Authorization": f"Bearer {MISTRAL_API_KEY}",
+                    "Authorization": f"Bearer {HF_TOKEN}",
                     "Content-Type": "application/json"
                 },
                 json={
-                    "model": "mistral-tiny",
+                    "model": HF_MODEL,
                     "messages": [
                         {
                             "role": "system",
@@ -47,7 +82,7 @@ async def repondre_avec_mistral(question: str) -> str:
                         },
                         {
                             "role": "user",
-                            "content": question
+                            "content": f"{question}\n\nContexte local éventuel: {connaissance or 'aucun'}"
                         }
                     ],
                     "temperature": 0.5,
@@ -57,9 +92,13 @@ async def repondre_avec_mistral(question: str) -> str:
             if response.status_code == 200:
                 data = response.json()
                 return data["choices"][0]["message"]["content"]
-            return f"Erreur: {response.status_code}"
-    except Exception as e:
-        return f"Erreur: {str(e)}"
+            if connaissance:
+                return connaissance
+            return f"Hugging Face a répondu avec le statut HTTP {response.status_code}. Vérifiez le jeton, les droits Inference Providers et le modèle configuré."
+    except httpx.HTTPError:
+        if connaissance:
+            return connaissance
+        return "Impossible de joindre le service IA pour le moment."
 
 async def generate_stream(question: str):
     yield f"data: {json.dumps({'type': 'start'})}\n\n"
@@ -68,7 +107,7 @@ async def generate_stream(question: str):
     yield f"data: {json.dumps({'type': 'thinking', 'content': '...'})}\n\n"
     await asyncio.sleep(0.2)
     
-    reponse = await repondre_avec_mistral(question)
+    reponse = await repondre_avec_huggingface(question)
     
     for char in reponse:
         yield f"data: {json.dumps({'type': 'chunk', 'content': char})}\n\n"
@@ -115,7 +154,7 @@ async def root():
 <div class="container">
 <div class="header">
 <h1>Professeur Informatique</h1>
-<div class="badge">Mistral-7B | Reponses courtes et precises</div>
+<div class="badge">Hugging Face | Reponses courtes et precises</div>
 </div>
 <div class="suggestions">
 <span class="suggestion" onclick="ask('C\'est quoi un ordinateur ?')">Ordinateur</span>
@@ -200,18 +239,21 @@ input.addEventListener('keypress',(e)=>{if(e.key==='Enter')send();});
     return HTMLResponse(html)
 
 @app.post("/stream")
-async def stream(request: Request):
-    data = await request.json()
-    question = data.get("question", "")
+async def stream(payload: Question):
     return StreamingResponse(
-        generate_stream(question),
+        generate_stream(payload.question.strip()),
         media_type="text/event-stream",
         headers={"Cache-Control": "no-cache", "Connection": "keep-alive"}
     )
 
 @app.get("/health")
 async def health():
-    return {"status": "ok", "model": "mistral-tiny"}
+    return {
+        "status": "ok",
+        "provider": "huggingface",
+        "model": HF_MODEL if HF_TOKEN else "local-fallback",
+        "ai_configured": bool(HF_TOKEN),
+    }
 
 if __name__ == "__main__":
     import uvicorn

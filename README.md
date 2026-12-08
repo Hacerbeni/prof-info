@@ -1,44 +1,24 @@
+# Professeur Informatique
 
----
+Chatbot pédagogique FastAPI, conteneurisé avec Docker. Les réponses IA passent par les Hugging Face Inference Providers ; sans jeton, l'application répond aux sujets disponibles dans `connaissances.txt`.
 
-## 📊 RÉSUMÉ DE VOTRE PROJET
+## Déploiement sur Render
 
-| Compétence démontrée | Preuve dans le code |
-|---------------------|---------------------|
-| **LLM** | Intégration Mistral-7B |
-| **DevOps** | Docker, Docker Compose |
-| **Prompt Engineering** | Système prompt pédagogique |
-| **RAG** | Fallback sur connaissances.txt |
-| **Streaming** | Server-Sent Events |
-| **API Design** | FastAPI endpoints |
+Le dépôt contient `render.yaml` pour créer un service web Docker avec contrôle de santé sur `/health`. Connectez le dépôt GitHub à Render via **New → Blueprint**, puis appliquez la configuration. Les changements sur `main` sont déployés automatiquement.
 
----
+Dans **Hugging Face → Settings → Access Tokens**, créez un jeton finement limité avec la permission **Make calls to Inference Providers**. Dans les variables d'environnement du service Render, définissez :
 
-## 🎯 PROCHAINES AMÉLIORATIONS POSSIBLES
+- `HF_TOKEN` : le jeton Hugging Face (à garder secret)
+- `HF_MODEL` : `Qwen/Qwen2.5-7B-Instruct` par défaut
 
-1. **Ajouter des tests** (`tests/` dossier)
-2. **CI/CD** (GitHub Actions)
-3. **Interface plus avancée** (React si vous voulez)
-4. **Documentation API** (Swagger déjà présent)
+Le modèle doit être disponible auprès d'un fournisseur d'inférence pour votre compte. La disponibilité et les crédits éventuels dépendent de Hugging Face et du fournisseur.
 
----
+## Lancer avec Docker
 
-## ✅ ACTIONS IMMÉDIATES À FAIRE
+Créez un fichier `.env` à partir de `.env.example`, puis renseignez `HF_TOKEN` si vous souhaitez activer les réponses IA :
 
-```bash
-# 1. Supprimer .env de l'historique
-git rm --cached .env
-echo ".env" >> .gitignore
+```sh
+docker compose up --build
+```
 
-# 2. Supprimer backup
-git rm docker-compose.yml.backup
-
-# 3. Ajouter README
-# (voir contenu ci-dessus)
-
-# 4. Commit et push
-git add .
-git commit -m "Securite: suppression .env + nettoyage + README"
-git push
-
-# 5. REGENERER votre clé Mistral !!!
+L'application est accessible sur <http://localhost:8000>. Le contrôle de santé est disponible sur `/health`.
