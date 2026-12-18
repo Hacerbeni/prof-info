@@ -1,4 +1,4 @@
-name: Test and deploy
+name: Test and build
 
 on:
   push:
@@ -32,19 +32,3 @@ jobs:
 
       - name: Build Docker image
         run: docker build -t prof-info:test .
-
-  deploy:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: test
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Trigger Render deploy
-        env:
-          RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
-        run: |
-          if [ -z "$RENDER_DEPLOY_HOOK_URL" ]; then
-            echo "Missing GitHub secret RENDER_DEPLOY_HOOK_URL"
-            exit 1
-          fi
-          curl --fail --show-error --silent --request POST "$RENDER_DEPLOY_HOOK_URL"
