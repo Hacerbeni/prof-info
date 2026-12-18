@@ -60,7 +60,7 @@ def normaliser_texte(texte: str) -> str:
         for caractere in unicodedata.normalize("NFKD", texte.casefold())
         if not unicodedata.combining(caractere)
     )
-    return re.sub(r"[^a-z0-9+#.]+", " ", sans_accents).strip()
+    return re.sub(r"[^a-z0-9+#]+", " ", sans_accents).strip()
 
 
 def chercher_connaissances(question: str) -> str:

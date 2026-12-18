@@ -131,6 +131,16 @@ Le dépôt contient `render.yaml` pour créer un service web Docker avec contrô
 3. Vérifiez que `LLM_BASE_URL` vaut `https://openrouter.ai/api/v1/chat/completions` et `LLM_MODEL` vaut `openrouter/free`.
 4. Consultez les journaux Render si le fournisseur renvoie une erreur ou si son quota gratuit est atteint.
 
+Le workflow GitHub `.github/workflows/deploy.yml` exécute les tests et construit l'image Docker pour chaque `push` ou pull request. Après un `push` réussi sur `main`, il déclenche automatiquement Render.
+
+Pour activer ce déclenchement :
+
+1. Dans Render, ouvrez le service `prof-info`, puis ajoutez un deploy hook depuis **Settings**.
+2. Dans GitHub, ouvrez **Settings > Secrets and variables > Actions**.
+3. Ajoutez un secret nommé `RENDER_DEPLOY_HOOK_URL` contenant l'URL du deploy hook.
+
+Après chaque push sur `main`, Render déploiera uniquement si les tests et la construction Docker réussissent.
+
 Les services gratuits d'hébergement et les quotas des fournisseurs peuvent s'endormir, être limités ou changer de conditions. Le mode gratuit convient aux tests et démonstrations, pas à une disponibilité de production garantie.
 
 ## Enrichir `connaissances.txt`
